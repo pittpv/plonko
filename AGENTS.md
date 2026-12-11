@@ -1,27 +1,36 @@
-# Инструкции для агента
+# Agent instructions
 
-Игра описана в `docs/concept.md`. Стек и сеть — в `docs/development.md`. Выгрузка — в `docs/deploy.md`.
+The game is `docs/concept.md`. The stack and network are `docs/development.md`. Publishing is `docs/deploy.md`.
 
-## Секреты
+## Languages
 
-Пароли, токены, приватные ключи и адрес сервера остаются в `.env` и `.env.local`. В отслеживаемые файлы, коммиты и ответы, которые попадут в репозиторий, их не копировать.
+Documentation is maintained in English and Russian. English is primary. Russian lives in `docs/ru/` and is a translation of the English text.
 
-Перед `git add` смотри полный список файлов. Добавляй пути по одному. Команду, которая добавляет всё рабочее дерево, не используй.
+When a document changes, update both languages in the same change. If the two texts disagree, follow the English one.
+
+Документация ведётся на английском и русском. Основной язык — английский. Русский текст в `docs/ru/` — перевод. При расхождении верен английский.
+
+## Secrets
+
+Passwords, tokens, private keys, and the server address stay in `.env` and `.env.local`. Do not copy them into tracked files, commits, or text that will enter the repository.
+
+Before `git add`, read the full file list. Add paths one by one. Do not add the whole working tree in one command.
 
 ```bash
 git add README.md AGENTS.md docs/concept.md docs/development.md docs/deploy.md
+git add docs/ru/README.md docs/ru/concept.md docs/ru/development.md docs/ru/deploy.md
 ```
 
-Если в индексе оказался `.env`, `.env.local` или `.vercel`, индекс очищается от этих путей, коммит не создаётся.
+If `.env`, `.env.local`, or `.vercel` is staged, unstage those paths and do not create the commit.
 
 ## GitHub
 
-Публичный репозиторий — это документация и код игры. После коммита: `git push`. Чужие репозитории не перезаписываются.
+The public repository is the game's documentation and code. After the commit, `git push`. Do not overwrite someone else's repository.
 
 ## Vercel
 
-Проект `plonko` в команде `pittpvs-projects`. Пока нет `web/`, `vercel deploy` не вызывать. Когда клиент появится, корень на Vercel — `web`, выкладка только оттуда. Другие проекты аккаунта не менять.
+The project is `plonko` in the team `pittpvs-projects`. Do not run `vercel deploy` until `web/` exists. When the client exists, the Vercel root is `web`, and the deploy starts from there. Do not change the account's other projects.
 
-## Сервер
+## Server
 
-Доступ читается из `.env` и не печатается. Писать можно только в `/opt/plonko`. Nginx, Docker, чужие службы, `/var/www`, `/srv` и `/opt/apps` не трогать. Новые порты 80 и 443 не занимать.
+Read access from `.env` and do not print it. Write only inside `/opt/plonko`. Do not touch nginx, Docker, other services, `/var/www`, `/srv`, or `/opt/apps`. Do not listen on ports 80 or 443.

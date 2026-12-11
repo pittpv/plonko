@@ -1,152 +1,154 @@
 # PLONKo
 
-Plinko на Aztec. Доска выглядит как обычный Plinko. Путь шарика — это witness схемы на Noir. Очки за слот приходят приватной нотой только если протокол Aztec принимает доказательство.
+English is the primary text. [Русская версия](ru/concept.md). If the texts disagree, this one is correct.
 
-Игрок ничего не ставит. Контракт ничего не выплачивает. Очки нельзя перевести и нельзя обменять: функции перевода, выкупа и награды в контракте нет. Как игрок потратит очки, этот документ не задаёт. Пока такой функции нет, нота очков остаётся у адреса, который её получил.
+Plinko on Aztec. The board looks like ordinary Plinko. The ball's path is a Noir witness. Points for a slot arrive as a private note only if the Aztec protocol accepts the proof.
 
-Этот документ фиксирует принципы и идею, которая им следует. Он обязателен для контракта, схемы и клиента.
+The player stakes nothing. The contract pays nothing. Points cannot be transferred and cannot be exchanged: the contract has no transfer, redeem, or reward function. This document does not say how a player may spend points. Until such a function exists, the points note stays with the address that received it.
 
-## Принципы
+This document states the principles and the idea that follows from them. It binds the contract, the circuit, and the client.
 
-1. **Обычный Plinko.** Треугольная доска, колышки, шарик, слоты с очками внизу. Игрок выбирает число рядов. Падение выглядит как физический отскок. Под капотом путь дискретный: один шаг влево или вправо на каждый ряд.
+## Principles
 
-2. **Aztec, Noir и PLONK.** Логика игры — контракт на Noir. Каждый ряд — ограничение на провода: позиция следующего ряда равна позиции текущего плюс бит направления. Доказательство транзакции проверяет Barretenberg. В репозитории Aztec это PLONK-прувер; текущая схема протокола — UltraHonk, наследник PLONK (провода, copy-constraints, пользовательские гейты). Отдельный верификатор PLONK внутри контракта не встраивается: проверку уже делает протокол.
+1. **Ordinary Plinko.** A triangular board, pegs, a ball, and point slots at the bottom. The player chooses the number of rows. The fall looks like a physical bounce. Underneath, the path is discrete: one step left or right on each row.
 
-3. **Путь фиксируется до маяка, очки фиксируются таблицей.** Игрок не может подобрать путь после того, как квитанция записана. Один и тот же шар нельзя начислить дважды. Смена таблицы не затрагивает уже принятый шар. Контракт создаёт ноту ровно на очки слота из таблицы этого шара. Перевести эту ноту, погасить её в токен или дописать к ней произвольную сумму нельзя.
+2. **Aztec, Noir, and PLONK.** The game logic is a Noir contract. Each row is a constraint on the wires: the next row's position equals the current position plus the direction bit. Barretenberg checks the transaction proof. In the Aztec repository that prover is a PLONK prover; the current protocol scheme is UltraHonk, a descendant of PLONK (wires, copy constraints, custom gates). The contract does not embed a separate PLONK verifier: the protocol already performs the check.
 
-4. **Участники и кабинеты приватны.** В публичном состоянии нет адреса игрока и суммы его очков. Очки приходят приватной нотой. Чужой кабинет из доски не читается.
+3. **The path is fixed before the beacon, and the points are fixed by the table.** The player cannot choose a path after the receipt is recorded. The same ball cannot be credited twice. Changing the table does not affect a ball that was already accepted. The contract creates a note for exactly the slot points in that ball's table. That note cannot be transferred, redeemed for a token, or increased by an arbitrary amount.
 
-5. **Зрелище и видимый путь сохраняются.** Путь — это и есть зрелище. Слот, в который упал шарик, виден как анонимное падение: без имени и без суммы кабинета. Свой шарик игрок видит на своём экране сразу после маяка. Общая доска показывает падения раунда пачкой и только если в раунде набралась минимальная группа. Один видимый шар на общей доске выдал бы его хозяина, поэтому такой шар на общую доску не попадает.
+4. **Participants and cabinets are private.** Public state has neither the player's address nor the sum of their points. Points arrive as a private note. Someone else's cabinet cannot be read from the board.
 
-6. **Контракты публичны.** Исходный код контракта, таблица очков, формула бита направления, номер маяка и правила раунда публикуются вместе с адресом контракта. Игрок может пересчитать любой свой шар и сверить схему с развёрнутым кодом. У контракта нет ключа, который меняет таблицу задним числом или забирает чужую ноту очков.
+5. **The spectacle and the visible path remain.** The path is the spectacle. The slot the ball lands in is visible as an anonymous fall: no name and no cabinet total. The player sees their own ball on their screen as soon as the beacon arrives. The shared board shows the round's falls as a batch, and only if the round reached the minimum group. One visible ball on the shared board would identify its owner, so that ball does not appear there.
 
-7. **Много игроков без общего узкого места.** Каждый игрок доказывает свой шар и своё приземление на своём устройстве. На горячем пути нет одной общей ноты, в которую пишут все. Каждый `land` создаёт отдельную ноту очков и не тратит предыдущие ноты этого игрока. Раунды и типы досок идут параллельно.
+6. **Contracts are public.** The contract source, the points table, the direction-bit formula, the beacon number, and the round rules are published with the contract address. A player can recompute any of their balls and compare the circuit with the deployed code. The contract has no key that changes the table after the fact or takes someone else's points note.
 
-## Что изменилось в идее
+7. **Many players, no shared bottleneck.** Each player proves their own ball and their own landing on their own device. The hot path has no single shared note that everyone writes. Each `land` creates a separate points note and does not spend that player's earlier notes. Rounds and board types run in parallel.
 
-Контракт не принимает плату за место и не платит за слот. Шарик — участие в общем раунде. Результат броска — очки в личном кабинете. Кабинет — это сумма приватных нот очков адреса.
+## What changed in the idea
 
-Первая версия записывала шар на публичную доску: владелец, сумма, путь. Так шар мог приземлить кто угодно. Эта запись противоречит приватности участников. В публичное состояние попадает хеш квитанции. Адрес остаётся в приватной ноте.
+The contract does not charge for a place and does not pay for a slot. A ball is participation in a shared round. The result of the drop is points in a personal cabinet. The cabinet is the sum of the address's private points notes.
 
-Хеш блока Aztec как маяк снят. Его собирает секвенсер, он может перебирать содержимое блока под нужный путь. Маяк — внешняя пороговая случайность, которая фиксируется после закрытия приёма шаров.
+The first version recorded the ball on a public board: owner, amount, path. Anyone could have landed that ball. That record contradicts the privacy of participants. Public state receives only the hash of the receipt. The address stays in the private note.
 
-У каждого шара своя нота очков. Параллельные шары одного игрока не пишут в одну ноту и не стоят в очереди к одному UTXO. История кабинета собирается из отдельных нот.
+The Aztec block hash is no longer the beacon. The sequencer assembles it and could grind the block contents for a desired path. The beacon is external threshold randomness, fixed after the round stops accepting balls.
 
-## Игра
+Each ball has its own points note. Parallel balls from one player do not write one note and do not queue on one UTXO. The cabinet history is assembled from separate notes.
 
-Игрок занимает место в раунде. Шарик стоит на верхней кромке, пока закрывается короткое окно и приходит маяк. Затем шарик падает по колышкам в слот. На экране игрока падает его шар, и в кабинет приходит нота очков. На общей доске в это же время падает пачка безымянных шаров этого раунда, если раунд достаточно полон.
+## The game
 
-Ряды: 8, 12 и 16. Слотов на один больше, чем рядов. Старт в верхней точке, на каждом ряду шаг влево или вправо. Итог — биномиальное распределение: центр чаще, края реже. Таблица очков симметричная. Точные числа фиксируются в контракте до первого раунда на этой доске и больше не меняются.
+The player takes a place in a round. The ball sits on the top edge while a short window closes and the beacon arrives. The ball then falls through the pegs into a slot. On the player's screen their ball falls, and a points note arrives in the cabinet. At the same time the shared board shows a batch of unnamed balls from that round, if the round is full enough.
 
-### Раунд
+Rows: 8, 12, and 16. There is one more slot than there are rows. The start is the top point, and each row is a step left or right. The result is a binomial distribution: the center is more common, the edges are rarer. The points table is symmetric. The exact numbers are fixed in the contract before the first round on that board and do not change after that.
 
-Раунд короткого окна. Окно длиннее доказательства участия и короче, чем пауза, после которой Plinko перестаёт ощущаться мгновенным. Шары, не успевшие в окно, уходят в следующий раунд того же типа доски.
+### Round
 
-1. **Drop.** Приватная функция до маяка кладёт квитанцию `receipt = hash(owner, salt, epoch, board)`. В публичное состояние попадает только хеш. `board` — хеш параметров доски, включая число рядов и таблицу очков. Ноту токена эта функция не забирает.
+A short-window round. The window is longer than the participation proof and shorter than the pause after which Plinko stops feeling immediate. Balls that miss the window go to the next round of the same board type.
 
-2. **Маяк.** Приём шаров раунда закрывается до раунда случайности `T`. Значение маяка — выход League of Entropy (drand) на раунд `T`. Подпись порога проверяется контрактом на L1, в Aztec приходит сообщение L1→L2. Контракт на Aztec сверяет сообщение и номер раунда. Секвенсер Aztec это значение не выбирает и не перебирает.
+1. **Drop.** A private function, before the beacon, stores `receipt = hash(owner, salt, epoch, board)`. Public state receives only the hash. `board` is the hash of the board parameters, including the row count and the points table. This function does not take a token note.
 
-3. **Land.** Кошелёк игрока сам строит приватное доказательство, без отдельной кнопки «забрать». Бит ряда `i` равен биту `Poseidon(beacon, receipt, i)`. Схема проходит все ряды, получает слот, читает очки из зафиксированной таблицы и создаёт приватную ноту этого шара. Нота хранит доску, эпоху, слот, очки и биты пути. Предыдущие ноты очков она не тратит. Нуллификатор квитанции тот же, что у гашения по таймауту: вторая нота за ту же квитанцию невозможна.
+2. **Beacon.** The round stops accepting balls before randomness round `T`. The beacon value is the League of Entropy (drand) output for round `T`. An L1 contract checks the threshold signature, and Aztec receives an L1→L2 message. The Aztec contract checks the message and the round number. The Aztec sequencer does not choose this value and does not grind it.
 
-4. **Таймаут.** Если квитанцию не приземлили до дедлайна, любой адрес вызывает `expire`. Квитанция гаснет без ноты очков. Молчание не увеличивает кабинет.
+3. **Land.** The player's wallet builds the private proof itself, with no separate claim button. The bit for row `i` is the bit of `Poseidon(beacon, receipt, i)`. The circuit walks every row, obtains the slot, reads the points from the fixed table, and creates the private note for this ball. The note stores the board, epoch, slot, points, and path bits. It does not spend earlier points notes. The receipt nullifier is the same one used by expiry: a second note for the same receipt is impossible.
 
-### Очки
+4. **Timeout.** If the receipt is not landed before the deadline, any address calls `expire`. The receipt is spent with no points note. Silence does not increase the cabinet.
 
-Очки зависят только от слота. У двух шаров в одном и том же слоте одной доски очки равны. Центр доски — слот `rows / 2`. Расстояние слота до центра — `d`. Очки слота — `2^d`. Центр даёт 1. Сосед центра даёт 2. Каждый шаг к краю удваивает очки.
+### Points
 
-Доска 8, девять слотов:
+Points depend only on the slot. Two balls in the same slot of the same board receive equal points. The center of the board is slot `rows / 2`. The slot's distance from the center is `d`. The slot's points are `2^d`. The center gives 1. A neighbor of the center gives 2. Each step toward the edge doubles the points.
+
+Board 8, nine slots:
 
 ```
 16, 8, 4, 2, 1, 2, 4, 8, 16
 ```
 
-Доска 12, тринадцать слотов:
+Board 12, thirteen slots:
 
 ```
 64, 32, 16, 8, 4, 2, 1, 2, 4, 8, 16, 32, 64
 ```
 
-Доска 16, семнадцать слотов:
+Board 16, seventeen slots:
 
 ```
 256, 128, 64, 32, 16, 8, 4, 2, 1, 2, 4, 8, 16, 32, 64, 128, 256
 ```
 
-Кабинет игрока равен сумме очков во всех его нотах. Клиент читает ноты адреса и показывает сумму, историю бросков и очки последнего шара рядом с этим шаром. Отдельной ноты «текущий баланс» нет: два шара в параллельных раундах не ждут друг друга.
+The player's cabinet equals the sum of the points in all of their notes. The client reads the address's notes and shows the sum, the drop history, and the last ball's points next to that ball. There is no separate "current balance" note: two balls in parallel rounds do not wait for each other.
 
-### Что видно на доске
+### What the board shows
 
-| Данные | Игрок у себя | Общая доска | Публичное состояние |
+| Data | The player, locally | Shared board | Public state |
 | --- | --- | --- | --- |
-| Адрес | свой | нет | нет |
-| Очки шара | свои, у шара | выводятся из публичного слота и публичной таблицы | отдельным полем нет |
-| Сумма кабинета | своя | нет | нет |
-| Путь и слот | свой шар сразу после маяка | пачка шаров раунда, без подписей | путь публикуется пачкой и только при размере группы не меньше `k` |
-| Таблица очков | да | да | да |
+| Address | their own | no | no |
+| Ball points | their own, next to the ball | derived from the public slot and the public table | not a separate field |
+| Cabinet total | their own | no | no |
+| Path and slot | their ball, immediately after the beacon | the round's batch of balls, with no labels | the path is published as a batch, and only when the group size is at least `k` |
+| Points table | yes | yes | yes |
 
-Порог `k` — параметр клиента и контракта публикации путей. Пока в раунде меньше `k` квитанций, общая доска этот раунд не рисует. Игрок всё равно видит свой шар локально: свидетельство у него уже есть, как только опубликован маяк. Локальная анимация повторяет те же биты, которые проверит `land`.
+The threshold `k` is a parameter of the client and of the path-publication contract. While the round has fewer than `k` receipts, the shared board does not draw that round. The player still sees their ball locally: they already have the witness once the beacon is published. The local animation repeats the same bits that `land` will check.
 
-Публикация пути отделена от транзакции ноты очков. Иначе наблюдатель связал бы слот с конкретной транзакцией приземления и по времени с конкретным нажатием. Пачка путей раскрывается вместе, одним списком хешей квитанций и слотов, без адресов и без сумм кабинетов. Игрок узнаёт в этом списке свой шар по соли, которая есть только у него.
+Path publication is separate from the points-note transaction. Otherwise an observer could link a slot to a particular landing transaction and, by time, to a particular click. The batch of paths is revealed together, as one list of receipt hashes and slots, with no addresses and no cabinet totals. The player recognizes their ball in that list by the salt, which only they have.
 
-Таблица публична, поэтому очки одного безымянного шара считаются по его слоту. Сумма кабинета из пачки не собирается: в пачке нет адресов, а ноты очков в публичное состояние не пишутся.
+The table is public, so the points of one unnamed ball are computed from its slot. A cabinet total cannot be assembled from the batch: the batch has no addresses, and points notes are not written to public state.
 
-Один игрок в раунде на общей доске не отображается. Это прямое следствие приватности участников: видимый единственный шар принадлежит единственному игравшему.
+A single player in a round is not shown on the shared board. That follows directly from participant privacy: the only visible ball would belong to the only person who played.
 
-### Честность, которую можно проверить
+### Fairness that can be checked
 
-Публично лежат:
+These are public:
 
-- исходный код контракта и адрес;
-- таблица очков;
-- число рядов и формула бита;
-- идентификатор сети маяка и номер раунда `T` для каждой эпохи;
-- хеш доски, записанный в квитанцию.
+- the contract source and address;
+- the points table;
+- the row count and the bit formula;
+- the beacon network identifier and the round number `T` for each epoch;
+- the board hash stored in the receipt.
 
-Свой шар игрок пересчитывает сам: маяк, хеш квитанции, ряд за рядом, слот, очки, содержимое ноты. Чужой шар он видит как траекторию. Подменить слот в клиенте бесполезно: ноту очков создаёт только схема с этими ограничениями.
+The player recomputes their own ball: beacon, receipt hash, row by row, slot, points, note contents. They see someone else's ball as a trajectory. Substituting a slot in the client is useless: only the circuit with these constraints creates the points note.
 
-Новая доска — это новый набор параметров, опубликованный до открытия раунда. Открытый раунд хранит хеш параметров. Функций «сменить таблицу», «начислить произвольные очки», «перевести ноту» и «обменять ноту на токен» в контракте нет.
+A new board is a new parameter set, published before the round opens. An open round stores the hash of its parameters. The contract has no functions to change the table, credit arbitrary points, transfer a note, or exchange a note for a token.
 
-Комиссия транзакции не публикует адрес игрока и число его очков.
+The transaction fee does not publish the player's address or their point count.
 
-## Закрытые атаки
+## Attacks that are closed
 
-| Атака | Почему не проходит |
+| Attack | Why it fails |
 | --- | --- |
-| Подобрать путь локально и занять место уже после выгодного маяка | Маяка ещё нет в момент drop. Квитанция уже зафиксирована, когда маяк публикуется |
-| Перебрать хеш блока Aztec | Маяк — drand, проверенный на L1, а не хеш блока секвенсера |
-| Подобрать идентификатор шара после маяка | Идентификатор шара — хеш квитанции, созданный на drop |
-| Скрыть дешёвый слот | Единственный выход квитанции — верный `land` с очками этого слота или `expire` без ноты. Молчание кабинет не увеличивает |
-| Двойное начисление | Один нуллификатор на `land` и `expire` |
-| Подмена таблицы после участия | В квитанции хеш доски |
-| Связать адрес с кабинетом по публичному состоянию | Адрес и сумма очков не входят в публичные поля |
-| Собрать кабинет по видимым слотам | Слот пачки даёт очки одного безымянного шара. Сумма адреса в состояние не пишется |
-| Узнать игрока по единственному шару на доске | Общая доска молчит, пока в раунде меньше `k` путей |
-| Гонка за одну ноту кабинета при толпе | У шара своя нота очков. Предыдущие ноты `land` не тратит |
-| Передать или продать очки | Функции перевода и выкупа в контракте нет |
+| Pick a path locally and take a place after a favorable beacon | The beacon does not exist at drop. The receipt is already fixed when the beacon is published |
+| Grind the Aztec block hash | The beacon is drand, checked on L1, not the sequencer's block hash |
+| Pick the ball identifier after the beacon | The ball identifier is the receipt hash created at drop |
+| Hide a cheap slot | The receipt's only exits are a correct `land` with that slot's points, or `expire` with no note. Silence does not increase the cabinet |
+| Double credit | One nullifier covers both `land` and `expire` |
+| Swap the table after joining | The receipt stores the board hash |
+| Link an address to a cabinet from public state | The address and the point total are not public fields |
+| Assemble a cabinet from visible slots | A batch slot gives the points of one unnamed ball. The address total is not written to state |
+| Identify the player by the only ball on the board | The shared board stays quiet while the round has fewer than `k` paths |
+| Race for one cabinet note in a crowd | Each ball has its own points note. `land` does not spend earlier notes |
+| Transfer or sell points | The contract has no transfer or redeem function |
 
-Остаётся угроза вне контракта, и она записана явно. Подпись раунда drand единственная, поэтому порог операторов не подменяет маяк другим числом: проверка по групповому ключу такое число отвергнет. Если доли ключа наберётся не меньше порога, эти операторы могут вычислить ту же подпись заранее, включая будущий раунд, и занять место только на дорогом пути. Контракт проверяет подпись и не отличает вовремя опубликованный маяк от заранее вычисленного. По спецификации drand порог больше половины узлов. Сеть игрока (IP, время клика на его машине) контракт не скрывает. Клиент не отправляет путь отдельной транзакцией в момент клика.
+One threat outside the contract remains, and it is stated explicitly. A drand round has a single signature, so a threshold of operators cannot replace the beacon with another number: a check against the group key rejects that number. If at least a threshold of key shares is collected, those operators can compute the same signature in advance, including a future round, and take a place only on an expensive path. The contract checks the signature and does not distinguish a beacon published on time from one computed ahead. By the drand specification the threshold is more than half of the nodes. The contract does not hide the player's network (IP, or the time of the click on their machine). The client does not send the path as a separate transaction at the moment of the click.
 
-Ошибка в схеме не лечится этим списком. Её закрывают публичный код, тесты векторов пути и аудит. Принцип публичных контрактов нужен именно для этого.
+A bug in the circuit is not cured by this list. Public code, path-vector tests, and an audit close it. The public-contract principle exists for that reason.
 
-## Масштаб
+## Scale
 
-- Доказательства drop и land строит устройство игрока. Сервер игры доказательства за игрока не держит.
-- Протокольное дерево нот и нуллификаторов принимает параллельные шары. Контракт не сериализует их через один слот.
-- Типы досок (8, 12, 16 рядов) — независимые раунды.
-- Анимация считается на клиенте из битов пути. В цепочке нет физики и покадрового состояния.
-- `expire` может вызвать любой, отдельной транзакцией на квитанцию.
-- Кабинет растёт числом нот. Сложение нот в одну, когда это удобно владельцу, идёт отдельной транзакцией и не стоит на пути шара.
+- The player's device builds the drop and land proofs. The game server does not prove on the player's behalf.
+- The protocol's note and nullifier trees accept parallel balls. The contract does not serialize them through one slot.
+- Board types (8, 12, and 16 rows) are independent rounds.
+- The animation is computed on the client from the path bits. The chain has no physics and no per-frame state.
+- Anyone can call `expire`, as a separate transaction per receipt.
+- The cabinet grows by the number of notes. Folding notes into one, when the owner wants that, is a separate transaction and is not on the ball's path.
 
-Узкое место, которое остаётся осознанно: окно раунда и порог `k`. Чем короче окно, тем ближе ощущение мгновенного Plinko и тем меньше группа анонимности. Числа окна и `k` выбираются так, чтобы пауза на кромке читалась как ожидание броска, а общая доска не показывала уникальный шар.
+The bottleneck that remains on purpose is the round window and the threshold `k`. A shorter window feels closer to immediate Plinko and makes the anonymity set smaller. The window and `k` are chosen so the pause on the edge reads as waiting for the drop, and the shared board does not show a unique ball.
 
-## Вид
+## Appearance
 
-Клиент — обычная доска Plinko: тёмный фон, ряды колышков, цветные слоты, очки подписаны на слотах, число рядов выбирается до броска. Шарик стоит на кромке, пока идёт раунд и маяк, потом идёт по колышкам плавной дугой. Дуга проходит ровно через те левые и правые шаги, которые вышли из маяка.
+The client is an ordinary Plinko board: a dark background, rows of pegs, colored slots, points labeled on the slots, and the row count chosen before the drop. The ball sits on the edge while the round and the beacon run, then travels through the pegs in a smooth arc. The arc passes exactly through the left and right steps that came from the beacon.
 
-Чужие шары на общей доске такие же на вид и без имён, адресов и сумм кабинетов. Свои очки показываются только локально, рядом со своим шаром, и дублируются приходом приватной ноты. Кабинет открывается отдельно и показывает сумму и историю своих бросков.
+Other balls on the shared board look the same and carry no names, addresses, or cabinet totals. The player's own points are shown only locally, next to their ball, and are repeated when the private note arrives. The cabinet opens separately and shows the sum and the history of the player's drops.
 
-Звук удара о колышек и вспышка слота привязаны к шагам witness, а не к отдельному генератору случайных чисел в браузере.
+The peg-hit sound and the slot flash are tied to the witness steps, not to a separate random-number generator in the browser.
 
-## Разработка
+## Development
 
-Стек, сеть и подготовка машины — в [development.md](development.md).
+The stack, the network, and the machine setup are in [development.md](development.md).

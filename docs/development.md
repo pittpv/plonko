@@ -1,88 +1,90 @@
-# Разработка
+# Development
 
-Правила игры — в [concept.md](concept.md). Здесь стек, сеть первой версии и то, как на этой машине запускать работу.
+English is the primary text. [Русская версия](ru/development.md). If the texts disagree, this one is correct.
 
-## Стек
+The rules of the game are in [concept.md](concept.md). This page is the stack, the first-version network, and how work is run on this machine.
 
-| Слой | Где работает | Чем |
+## Stack
+
+| Layer | Where it runs | With what |
 | --- | --- | --- |
-| Доска, кабинет, анимация | Браузер, статика на Vercel | Vite, React, TypeScript |
-| Доказательства `drop` и `land`, ноты очков | Браузер | PXE на WASM, пакет `@aztec-labs/aztec.js` |
-| Контракт | Тестнет Aztec | Noir и Aztec.nr той же версии, что сеть |
-| Оплата транзакций Aztec | Тестнет | Sponsored FPC, соль `0` |
-| Узел | Публичный RPC | `https://aztec-testnet.drpc.org` |
-| Маяк | drand quicknet, затем Sepolia | Keeper на VPS шлёт раунд в L1, inbox переносит его в Aztec |
-| `expire` и пачка путей | VPS | Тот же keeper, комиссия Aztec через Sponsored FPC |
+| Board, cabinet, animation | Browser, static files on Vercel | Vite, React, TypeScript |
+| `drop` and `land` proofs, points notes | Browser | PXE in WASM, package `@aztec-labs/aztec.js` |
+| Contract | Aztec testnet | Noir and Aztec.nr at the same version as the network |
+| Aztec transaction fees | Testnet | Sponsored FPC, salt `0` |
+| Node | Public RPC | `https://aztec-testnet.drpc.org` |
+| Beacon | drand quicknet, then Sepolia | A keeper on the VPS sends the round to L1; the inbox carries it into Aztec |
+| `expire` and the path batch | VPS | The same keeper; its Aztec fee is paid by the Sponsored FPC |
 
-Свой узел Aztec не поднимаем. Сайт отдаёт Vercel. Keeper на VPS только отправляет транзакции и не подключается к уже работающему на машине веб-серверу.
+We do not run our own Aztec node. Vercel serves the site. The keeper on the VPS only sends transactions and does not attach to the web server already running on that machine.
 
-Публичный RPC отвечает `Access-Control-Allow-Origin: *`. Браузер с домена Vercel ходит в него напрямую, отдельная прокси не нужна.
+The public RPC answers `Access-Control-Allow-Origin: *`. A browser on the Vercel domain calls it directly. A separate proxy is not required.
 
-Клиентский проект появится в `web/`. Контракт — в `contracts/`. Keeper — в `keeper/`, вместе с сообщением маяка. До этого каталогов нет.
+The client will live in `web/`. The contract will live in `contracts/`. The keeper will live in `keeper/`, together with the beacon message. Those directories do not exist yet.
 
-## Сеть
+## Network
 
-Первая версия — тестнет. Мейннет (в документации Aztec он называется Alpha) позже, и там транзакции игрока оплачивает его кошелёк. Sponsored FPC на мейннете нет.
+The first version is the testnet. Mainnet (Aztec's docs call it Alpha) comes later, and there the player's wallet pays for the player's transactions. The Sponsored FPC is not on mainnet.
 
-Живой узел 11 декабря 2026 отвечает версией **6.1.0**. Страница установки Aztec всё ещё показывает пример с `6.0.0`. Код, CLI и пакеты пиним по ответу узла, не по примеру на той странице.
+On 11 December 2026 the live node reported version **6.1.0**. Aztec's install page still shows a `6.0.0` example. Code, the CLI, and packages are pinned to the node's answer, not to the example on that page.
 
-| Параметр | Значение |
+| Parameter | Value |
 | --- | --- |
-| Версия | `6.1.0` |
+| Version | `6.1.0` |
 | RPC | `https://aztec-testnet.drpc.org` |
 | L1 | Sepolia, chain id `11155111` |
 | Rollup version | `679261766` |
 | Rollup | `0x1f435a7F2dA358caF887A470FAeEE7d5D5f4eFBA` |
 | L1→L2 inbox | `0x7cdC32Dd7d008870A95f1837Ffd7229ef676EF8A` |
 | Sponsored FPC | `0x2d8fff82a3b0c15d0a89169e7d8d043e079ab94d52031f1de1e4972ebad169d3` |
-| Обозреватели | [testnet.aztecscan.xyz](https://testnet.aztecscan.xyz), [aztecexplorer.xyz](https://aztecexplorer.xyz/?network=testnet) |
-| drand | quicknet, `https://api.drand.sh`, цепочка `52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971` |
+| Explorers | [testnet.aztecscan.xyz](https://testnet.aztecscan.xyz), [aztecexplorer.xyz](https://aztecexplorer.xyz/?network=testnet) |
+| drand | quicknet, `https://api.drand.sh`, chain `52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971` |
 
-Адрес Sponsored FPC опубликован на [странице сетей Aztec](https://docs.aztec.network/networks). Кошелёк получает тот же адрес из артефакта контракта с солью `0`. Если регистрация посчитает другой адрес, деплой останавливаем и сверяем версию пакетов.
+The Sponsored FPC address is published on [Aztec's networks page](https://docs.aztec.network/networks). The wallet derives the same address from the contract artifact with salt `0`. If registration computes a different address, deployment stops and the package version is checked.
 
-`npm run check` сравнивает RPC и последний раунд drand с этой таблицей. Расхождение значит, что тестнет сменил версию: сначала обновляем пин, потом контракт и клиент.
+`npm run check` compares the RPC and the latest drand round with this table. A mismatch means the testnet changed version: update the pin first, then the contract and the client.
 
-Копия параметров для скриптов — `.env.example`. Секретов там нет. Локальные значения кладутся в `.env`, он не коммитится.
+The parameter copy for scripts is `.env.example`. It contains no secrets. Local values go in `.env`, which is not committed.
 
-## Оплата
+## Fees
 
-Каждая транзакция Aztec в первой версии уходит с `SponsoredFeePaymentMethod`. Это деплой контракта, создание счёта, `drop`, `land`, а также `expire` и публикация пачки у keeper. Sponsored FPC уже развёрнут на тестнете. Свой спонсорский контракт не деплоим и не пополняем.
+Every Aztec transaction in the first version is sent with `SponsoredFeePaymentMethod`. That covers deploying the game contract, creating an account, `drop`, `land`, and the keeper's `expire` and path-batch publication. The Sponsored FPC is already deployed on the testnet. We do not deploy or fund a sponsor contract of our own.
 
-Плательщик комиссии в транзакции — этот канонический контракт. Адрес игрока и очки в публичные поля игры не пишутся. Способ оплаты задаёт кошелёк в аргументе `fee`, игровой контракт его не содержит. На мейннете тот же вызов получит оплату из счёта игрока.
+The fee payer in the transaction is that canonical contract. The player's address and points are still not written into the game's public fields. The wallet sets the payment method in the `fee` argument. The game contract does not contain it. On mainnet the same call is paid from the player's account.
 
-Сообщение с раундом drand — транзакция Ethereum, не Aztec. Её газ Sponsored FPC не покрывает. Ключ keeper и `L1_RPC_URL` появятся вместе с keeper. Пока их нет: в `.env.example` поля пустые.
+The drand-round message is an Ethereum transaction, not an Aztec transaction. The Sponsored FPC does not cover its gas. The keeper key and `L1_RPC_URL` appear together with the keeper. Until then those fields in `.env.example` are empty.
 
-## Машина
+## Machine
 
-Репозиторий лежит на Windows. Клиент и `npm run check` запускаются отсюда: Node `24.16.0` уже стоит, Vercel CLI `56.5.0` вошёл как `pittpv`.
+The repository is on Windows. The client and `npm run check` run here: Node `24.16.0` is installed, and Vercel CLI `56.5.0` is logged in as `pittpv`.
 
-Проект Vercel привязан к этому каталогу: команда `pittpvs-projects`, имя `plonko`. Сборки ещё нет: пресет Vite, каталог выдачи `dist`. Как выкладывать клиент, репозиторий и keeper — в [deploy.md](deploy.md). До появления `web/` команду `vercel deploy` не вызываем.
+The Vercel project linked to this directory is team `pittpvs-projects`, name `plonko`. There is no build yet: the preset is Vite, and the output directory is `dist`. How to publish the client, the repository, and the keeper is in [deploy.md](deploy.md). Do not run `vercel deploy` before `web/` exists.
 
-Контракты компилирует CLI Aztec. Его установщик — bash, поэтому он стоит в Ubuntu WSL, не в PowerShell. Постановка и повторная постановка версии `6.1.0` из каталога репозитория:
+The Aztec CLI compiles contracts. Its installer is bash, so it lives in Ubuntu WSL, not in PowerShell. Install or reinstall version `6.1.0` from the repository directory:
 
 ```bash
 wsl -d Ubuntu -- bash scripts/wsl-install-aztec.sh
 ```
 
-Скрипт ставит в WSL Node `24.16.0`, если текущий старше требования Aztec (`24.15.0`), затем официальный установщик `6.1.0`. Инструменты оказываются в `/root/.aztec`. Установщик дописывает `PATH` в конец `.bashrc`, а неинтерактивный bash из этого файла выходит раньше, поэтому скрипт добавляет тот же `PATH` в `/root/.profile`. Дальше из PowerShell, login-оболочкой:
+The script installs Node `24.16.0` in WSL when the current Node is older than Aztec's requirement (`24.15.0`), then the official `6.1.0` installer. The tools land in `/root/.aztec`. The installer appends `PATH` to the end of `.bashrc`, and non-interactive bash returns from that file before reaching it, so the script adds the same `PATH` to `/root/.profile`. From PowerShell, use a login shell:
 
 ```bash
 wsl -d Ubuntu -- bash -lc "aztec --version"
 ```
 
-Ответ CLI занимает около двадцати секунд: это запуск самого `aztec`, не зависание сети.
+The CLI's first answer takes about twenty seconds. That is `aztec` starting, not the network hanging.
 
-Локальная сеть `aztec start --local-network` нужна только чтобы гонять логику контракта без доказательства. Первая версия продукта — тестнет, там доказательство обязательно. Локальную сеть сами не держим запущенной.
+`aztec start --local-network` is only for exercising contract logic without a proof. The first product version is the testnet, where a proof is required. We do not keep a local network running.
 
-## Сервер
+## Server
 
-Адрес, порт, пользователь и пароль лежат в `.env`: `SERVER_IP`, `SERVER_PORT`, `SERVER_USER`, `SERVER_PASSWORD`. Этот файл git не видит. В `.env.example` те же имена без значений.
+The address, port, user, and password are in `.env`: `SERVER_IP`, `SERVER_PORT`, `SERVER_USER`, `SERVER_PASSWORD`. Git does not see that file. `.env.example` has the same names and no values.
 
-Машина общая. На ней уже работают nginx, Docker, PostgreSQL и чужие сайты. Для PLONKo занят только `/opt/plonko` с правами `700`. Nginx, контейнеры, чужие unit-файлы, `/var/www`, `/srv` и `/opt/apps` не меняются. Keeper, когда появится, не слушает 80 и 443 и не встаёт в чужой reverse proxy.
+The machine is shared. nginx, Docker, PostgreSQL, and other sites are already running on it. PLONKo has only `/opt/plonko`, mode `700`. nginx, containers, other unit files, `/var/www`, `/srv`, and `/opt/apps` stay as they are. When the keeper exists, it does not listen on 80 or 443 and does not join the existing reverse proxy.
 
-## Первый счёт на тестнете
+## First testnet account
 
-Счета по умолчанию на тестнете нет. Когда CLI на месте, счёт разработчика создаётся так. Первая транзакция скачивает ключи доказательства и может идти долго. `Timeout awaiting isMined` значит, что транзакция ещё в сети.
+The testnet has no default account. Once the CLI is in place, the developer account is created as follows. The first transaction downloads proving keys and can take a long time. `Timeout awaiting isMined` means the transaction is still on the network.
 
 ```bash
 wsl -d Ubuntu -- bash -lc 'export NODE_URL=https://aztec-testnet.drpc.org
@@ -90,9 +92,9 @@ aztec-wallet register-contract --node-url "$NODE_URL" --alias sponsoredfpc contr
 aztec-wallet create-account --node-url "$NODE_URL" --alias plonko-dev --payment method=fpc-sponsored,fpc=contracts:SponsoredFPC'
 ```
 
-Ключи этого счёта остаются в домашнем каталоге WSL (`/root/.aztec`), не в репозитории.
+That account's keys stay in the WSL home directory (`/root/.aztec`), not in the repository.
 
-В клиенте оплата выглядит так же: артефакт Sponsored FPC регистрируется в кошельке, и каждый `send` получает метод оплаты.
+The client pays the same way: the Sponsored FPC artifact is registered in the wallet, and every `send` receives the payment method.
 
 ```typescript
 import { SponsoredFeePaymentMethod } from "@aztec-labs/aztec.js/fee/testing";
@@ -105,13 +107,13 @@ await contract.methods.drop(/* ... */).send({
 });
 ```
 
-Пакеты клиента фиксируются на `6.1.0`: `@aztec-labs/aztec.js` и контракт спонсора из `@aztec-labs/noir-contracts.js`. Шаблон контракта берётся у поставленного `aztec` / `aztec-nargo` этой же версии, тег зависимости вручную не выбирается.
+Client packages are pinned to `6.1.0`: `@aztec-labs/aztec.js` and the sponsor contract from `@aztec-labs/noir-contracts.js`. The contract template comes from the installed `aztec` / `aztec-nargo` of that same version. The dependency tag is not chosen by hand.
 
-## Порядок работы
+## Order of work
 
-1. Контракт на Noir: `drop`, `land`, `expire`, нота очков на шар, хеш доски в квитанции. Проверка на тестнете через Sponsored FPC.
-2. Клиент Vite в `web/`: доска 8/12/16, шар на кромке, дуга по битам пути, кабинет как сумма своих нот. PXE в браузере, RPC — публичный тестнет.
-3. Сборка `web/` на Vercel из уже подключённого аккаунта.
-4. Keeper на VPS: раунд drand в inbox Sepolia, `expire`, публикация пачки путей. Комиссия Aztec у него тоже через Sponsored FPC, газ Sepolia — его собственный ключ.
+1. The Noir contract: `drop`, `land`, `expire`, one points note per ball, and the board hash inside the receipt. Check it on the testnet through the Sponsored FPC.
+2. The Vite client in `web/`: boards of 8, 12, and 16 rows, the ball on the edge, an arc from the path bits, and a cabinet that is the sum of the player's notes. PXE in the browser, RPC on the public testnet.
+3. Build `web/` on Vercel from the account that is already connected.
+4. The keeper on the VPS: the drand round into the Sepolia inbox, `expire`, and publication of the path batch. Its Aztec fee also goes through the Sponsored FPC. Sepolia gas is its own key.
 
-Счёт на тестнете из раздела выше создаётся перед первым деплоем контракта.
+Create the testnet account from the section above before the first contract deployment.

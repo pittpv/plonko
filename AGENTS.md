@@ -1,6 +1,6 @@
 # Agent instructions
 
-The game is `docs/concept.md`. The stack and network are `docs/development.md`. Publishing is `docs/deploy.md`.
+The game, including the path calculation, drand, and the contracts, is `docs/concept.md`.
 
 ## Languages
 
@@ -17,8 +17,8 @@ Passwords, tokens, private keys, and the server address stay in `.env` and `.env
 Before `git add`, read the full file list. Add paths one by one. Do not add the whole working tree in one command.
 
 ```bash
-git add README.md AGENTS.md docs/concept.md docs/development.md docs/deploy.md
-git add docs/ru/README.md docs/ru/concept.md docs/ru/development.md docs/ru/deploy.md
+git add README.md AGENTS.md docs/concept.md
+git add docs/ru/README.md docs/ru/concept.md
 ```
 
 If `.env`, `.env.local`, or `.vercel` is staged, unstage those paths and do not create the commit.

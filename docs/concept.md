@@ -141,7 +141,9 @@ The pause that remains on purpose is the wait for the drand round and for the tw
 
 The client is an ordinary Plinko board: a dark background, rows of pegs, colored slots, points labeled on the slots, and the row count chosen before the drop. The ball sits on the edge while the round and the beacon run, then travels through the pegs in a smooth arc. The arc passes exactly through the left and right steps that came from the beacon.
 
-The player's own points are shown only locally, next to their ball, and are repeated when the private note arrives. The cabinet opens separately and shows the sum and the history of that address's drops on this device. While the ball is in play the page keeps the name, the sound control, the pyramid, and the action button. When the ball has landed, a share card can grow from it. Sharing or declining brings the rest of the board back.
+The player's own points are shown only locally, next to their ball, and are repeated when the private note arrives. The cabinet opens separately and shows the sum and the history of that address's drops on this device. While the ball is in play the page keeps the name, the sound and theme controls, the pyramid, and the action button. When the ball has landed, a share card can grow from it. Sharing or declining brings the rest of the board back.
+
+The winter theme dresses the pyramid as a tree: a garland, ornaments with the Aztec symbol among them, a star on top, and snow behind the board. The decorations sit in the gaps between ball paths and are drawn under the pegs and the ball. The theme changes only the picture on the player's device.
 
 The peg-hit sound and the slot flash are tied to the witness steps, not to a separate random-number generator in the browser. An original score plays for the visit to the board.
 
